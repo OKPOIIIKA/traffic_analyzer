@@ -1,0 +1,110 @@
+# Параметры ввода: путь к видео или .sff, пропуск кадров, порог пикета для SFF
+input:
+  video_path: "C:/study/NIRS/traffic_analyzer-dev2/traffic/inputs/11_ракурс_вдоль_дороги/20220314_114927A.mp4" #"C:/study/NIRS/traffic_analyzer-dev2/traffic/inputs/Camera_2/Video.sff"     # или "data/input.sff"
+  reverse: false
+  frame_skip: 1
+# traffic/inputs/Camera_2/Video.sff
+# traffic/inputs/8_4полосы/20220224_234510A.mp4
+# traffic/inputs/11_ракурс_вдоль_дороги/20220314_114927A.mp4
+# traffic/inputs/10_солнце_тень/20220220_212907A.mp4
+# Общие параметры пайплайна
+pipeline:
+  use_tracking: true
+  use_axle: true
+  axle_period: 2
+  hz_start: null
+  hz_stop: null
+  vz_start: null
+  vz_stop: null
+  log_every: 10
+  zones: {}
+    # ZONE_A: [[137, 427], [820, 645], [840, 500], [140, 310]] # Пример
+    # ZONE_B: [[465, 373], [924, 414], [940, 340], [485, 248]]   # если нужны зоны, добавить здесь
+  lines:
+    # LINE_A: [[474, 336], [900, 600]]    # если нужны линии, добавить здесь
+    # LINE_B: [[660, 320], [1000, 470]] # Пример
+    LINE_A: [[253, 359], [800, 700]] # Пример
+    LINE_B: [[474, 336], [900, 600]] 
+
+# Параметры вывода
+output:
+  draw_results: true
+
+  # bbox + text
+  vehicle_color: [0, 255, 0]          # цвет боксов машин
+  wheel_box_color: [255, 255, 0]     # цвет боксов колёс
+  box_label_color: [255, 255, 255]  # цвет текста на боксе
+  box_thickness: 2
+  text_color: [0, 0, 0]                # цвет текста
+  text_scale: 0.5
+  text_thickness: 1 
+  # font: "Arial"
+
+  # колеса
+  center_inlier_color: [0, 255, 0]   # цвет центров осей (инлайнеры)
+  center_outlier_color: [0, 0, 255]   # цвет центров осей (аутлайнеры)
+  axle_color: [255, 0, 0]             # цвет осей
+  center_radius: 3                    # радиус кружков центров осей
+  axle_thickness: 2                   # толщина линий осей
+
+  csv_path: "results/statistics.csv"
+  out_video_path: "output.mp4"
+  out_fps: 25
+
+# Настройки детектора машин (YOLO Ultralytics)
+vehicle_detector:
+  model_path: "weights/yolo26m.pt"
+  confidence_threshold: 0.45
+  iou_threshold: 0.4
+  classes: [2, 3, 5, 7]
+  max_det: 100
+  device: "cuda:0"
+  half: false
+  verbose: false
+
+# Настройки классификатора (если понадобится)
+classifier:
+  model_path: "weights/resnet50_final.pth"
+  class_names:
+    - bus
+    - car
+    - motorcycle
+    - truck
+  input_size: 224
+  device: "cuda:0"
+  half: false
+
+# Параметры трекера (DeepSort)
+tracker:
+  max_iou_distance: 0.8
+  max_age: 30
+  n_init: 2
+  max_cosine_distance: 0.2
+  nn_budget: 100
+  gating_only_position: false
+  embedder: "mobilenet"
+  half: false
+  bgr: false
+  embedder_gpu: true
+
+# Конфиг для AxleCounter
+wheels_counter:
+  # внутренний колесный детектор будет инициализироваться теми же весами
+  wheels_detector:
+    model_path: "weights/best1.pt"
+    confidence_threshold: 0.4
+    iou_threshold: 0.5
+    device: "cuda:0"
+    half: false
+    verbose: false
+
+  # RANSAC-параметры для выделения оси
+  ransac_residual_threshold: 5
+  ransac_max_trials: 100
+  # стабилизация «скользящим» окном
+  history_len: 5
+  # минимальное число осей при отсутствии данных
+  default_axles: 2
+
+  # padding при кропе автомобиля для поиска колёс
+  padding: 5
